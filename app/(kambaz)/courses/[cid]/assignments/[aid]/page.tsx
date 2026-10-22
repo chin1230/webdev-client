@@ -1,11 +1,17 @@
 import Link from "next/link";
+import * as db from "../../../../database";
 
 export default async function AssignmentEditor({
   params,
 }: {
   params: Promise<{ cid: string; aid: string }>;
 }) {
-  const { cid } = await params;
+  const { cid, aid } = await params;
+
+  const assignment = db.assignments.find(
+    (a) => a._id === aid && a.course === cid
+  );
+
   return (
     <div id="wd-assignments-editor">
       <div className="mb-4">
@@ -14,17 +20,22 @@ export default async function AssignmentEditor({
         </label>
         <input
           id="wd-name"
-          defaultValue="A1 - ENV + HTML"
+          defaultValue={assignment?.title ?? ""}
           className="w-1/4 rounded border border-neutral-300 p-2"
         />
+
+        <p className="mt-2 text-sm text-neutral-600">
+          Assignment id: {aid}
+        </p>
       </div>
+
       <div className="mb-4">
         <label htmlFor="wd-description" className="mb-2 block font-semibold">
           Description
         </label>
         <textarea
           id="wd-description"
-          defaultValue="The assignment is available online. Submit a link to the landing page of your Web application running on Vercel."
+          defaultValue={assignment?.description ?? ""}
           className="h-32 w-full rounded border border-neutral-300 p-2"
         />
       </div>
@@ -37,7 +48,7 @@ export default async function AssignmentEditor({
         <input
           id="wd-points"
           type="number"
-          defaultValue={100}
+          defaultValue={assignment?.points ?? 100}
           className="w-1/15 rounded border border-neutral-300 p-2"
         />
       </div>
@@ -66,6 +77,7 @@ export default async function AssignmentEditor({
         >
           Display Grade As:
         </label>
+
         <select
           id="wd-display-grade-as"
           defaultValue="Points"
@@ -84,6 +96,7 @@ export default async function AssignmentEditor({
         >
           Submission Type:
         </label>
+
         <select
           id="wd-submission-type"
           defaultValue="PDF"
@@ -99,26 +112,32 @@ export default async function AssignmentEditor({
         <label className="mb-2 block font-semibold">
           Online Entry Options:
         </label>
+
         <div className="mb-2 flex gap-2">
           <input type="checkbox" name="Entry" id="wd-text-entry" />
           <label htmlFor="wd-text-entry">Text Entry</label>
         </div>
+
         <div className="mb-2 flex gap-2">
           <input type="checkbox" name="Entry" id="wd-website-url" />
           <label htmlFor="wd-website-url">Website URL</label>
         </div>
+
         <div className="mb-2 flex gap-2">
           <input type="checkbox" name="Entry" id="wd-media-recordings" />
           <label htmlFor="wd-media-recordings">Media Recordings</label>
         </div>
+
         <div className="mb-2 flex gap-2">
           <input type="checkbox" name="Entry" id="wd-student-annotation" />
           <label htmlFor="wd-student-annotation">Student Annotation</label>
         </div>
+
         <div className="mb-2 flex gap-2">
           <input type="checkbox" name="Entry" id="wd-file-upload" />
           <label htmlFor="wd-file-upload">File Upload</label>
         </div>
+
         <div className="mb-2 flex gap-2">
           <input type="checkbox" name="Entry" id="wd-none" />
           <label htmlFor="wd-none">None</label>
@@ -147,7 +166,7 @@ export default async function AssignmentEditor({
         </label>
         <input
           type="date"
-          defaultValue="2000-01-21"
+          defaultValue={assignment?.due ?? ""}
           min="1900-01-01"
           max="2027-12-31"
           id="wd-due-date"
@@ -159,12 +178,13 @@ export default async function AssignmentEditor({
         </label>
         <input
           type="date"
-          defaultValue="2000-01-21"
+          defaultValue={assignment?.available ?? ""}
           min="1900-01-01"
           max="2027-12-31"
           id="wd-available-from"
           className="mb-3 me-2 rounded border border-neutral-300 p-2 font-semibold"
         />
+
         <label htmlFor="wd-available-until" className="mb-2 font-semibold">
           Available Until:
         </label>
@@ -196,6 +216,7 @@ export default async function AssignmentEditor({
 
       <br />
       <br />
+
       <div className="mt-6 flex justify-end gap-2">
         <Link
           href={`/courses/${cid}/assignments`}
