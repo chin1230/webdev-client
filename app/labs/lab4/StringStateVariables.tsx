@@ -5,7 +5,7 @@ import { useState } from "react";
 export default function StringStateVariables() {
   const [firstName, setFirstName] = useState("John");
 
-  // With AI：昵称
+  // With AI
   const [nickName, setNickName] = useState("JD");
 
 

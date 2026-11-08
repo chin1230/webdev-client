@@ -6,8 +6,8 @@ export default function PassingFunctions({
 }: {
   message: string;
   theFunction: (message: string) => void;
-  sayMyName: () => void;        // On your own：函数不需要参数
-  theOtherFunction: () => void; // With AI：函数不需要参数
+  sayMyName: () => void;       
+  theOtherFunction: () => void; 
 }) {
   return (
     <div id="wd-passing-functions">
