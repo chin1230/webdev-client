@@ -1,17 +1,16 @@
 import Link from "next/link";
 import Image from "next/image";
+import { useCoursesStore, type Course } from "../store/coursesStore";
 
-export default function CourseCard({
-  _id,
-  name,
-  description,
-  image,
-}: {
-  _id: string;
-  name: string;
-  description: string;
-  image: string;
-}) {
+type CourseCardProps = {
+  course: Course;
+  onEdit: () => void;
+};
+
+export default function CourseCard({ course, onEdit }: CourseCardProps) {
+  const { _id, name, description, image } = course;
+  const deleteCourse = useCoursesStore((state) => state.deleteCourse);
+
   return (
     <div className="wd-dashboard-course w-[300px] max-w-full overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
       <Link
@@ -35,14 +34,31 @@ export default function CourseCard({
             {description}
           </p>
 
-          <button
-            type="button"
-            className="inline-flex items-center justify-center rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
-          >
+          <span className="inline-flex rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white">
             Go
-          </button>
+          </span>
         </div>
       </Link>
+
+      <div className="flex gap-2 px-4 pb-4">
+        <button
+          type="button"
+          id="wd-edit-course-click"
+          onClick={onEdit}
+          className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
+        >
+          Edit
+        </button>
+
+        <button
+          type="button"
+          id="wd-delete-course-click"
+          onClick={() => deleteCourse(_id)}
+          className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
+        >
+          Delete
+        </button>
+      </div>
     </div>
   );
 }
