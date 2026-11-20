@@ -71,12 +71,33 @@ export function TOC() {
       <p>Bingqiao Qian</p>
 
       <a
+        id="wd-github"
         href="https://github.com/chin1230/webdev-client"
         target="_blank"
         rel="noreferrer"
       >
         My GitHub Repository
       </a>
+
+      <div className="my-2 flex flex-col gap-2">
+        <a
+          href="https://github.com/chin1230/webdev-server/tree/a5"
+          target="_blank"
+          rel="noreferrer"
+          className="text-blue-600 underline"
+        >
+          Node Server GitHub Repository
+        </a>
+
+        <a
+          href={process.env.NEXT_PUBLIC_HTTP_SERVER}
+          target="_blank"
+          rel="noreferrer"
+          className="text-blue-600 underline"
+        >
+          Render Server
+        </a>
+      </div>
 
       <ul>
         {LINKS.map((link) => {
