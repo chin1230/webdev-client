@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 import AccountNavigation from "./Navigation";
 
 export default function AccountLayout({

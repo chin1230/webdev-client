@@ -1,15 +1,19 @@
 import Link from "next/link";
 import Image from "next/image";
-import { useCoursesStore, type Course } from "../store/coursesStore";
+import type { Course } from "../store/coursesStore";
 
 type CourseCardProps = {
   course: Course;
   onEdit: () => void;
+  onDelete: () => void;
 };
 
-export default function CourseCard({ course, onEdit }: CourseCardProps) {
+export default function CourseCard({
+  course,
+  onEdit,
+  onDelete,
+}: CourseCardProps) {
   const { _id, name, description, image } = course;
-  const deleteCourse = useCoursesStore((state) => state.deleteCourse);
 
   return (
     <div className="wd-dashboard-course w-[300px] max-w-full overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
@@ -53,7 +57,7 @@ export default function CourseCard({ course, onEdit }: CourseCardProps) {
         <button
           type="button"
           id="wd-delete-course-click"
-          onClick={() => deleteCourse(_id)}
+          onClick={onDelete}
           className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
         >
           Delete

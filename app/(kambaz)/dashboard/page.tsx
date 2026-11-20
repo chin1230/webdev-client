@@ -1,39 +1,139 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAccountContext } from "../account/AccountContext";
-import * as db from "../database";
-import { emptyCourse, useCoursesStore, type Course } from "../store/coursesStore";
+import * as client from "../courses/client";
+import {
+  emptyCourse,
+  useCoursesStore,
+  type Course,
+} from "../store/coursesStore";
 import CourseCard from "./CourseCard";
 
 export default function Dashboard() {
   const courses = useCoursesStore((state) => state.courses);
+  const setCourses = useCoursesStore((state) => state.setCourses);
   const addCourse = useCoursesStore((state) => state.addCourse);
   const updateCourse = useCoursesStore((state) => state.updateCourse);
+  const deleteCourse = useCoursesStore((state) => state.deleteCourse);
+
   const [course, setCourse] = useState<Course>(emptyCourse);
+  const [errorMessage, setErrorMessage] = useState("");
+
   const { currentUser } = useAccountContext();
 
-  const visibleCourses = currentUser
-    ? courses.filter((c) =>
-        db.enrollments.some(
-          (enrollment) =>
-            enrollment.user === currentUser._id && enrollment.course === c._id
-        )
-      )
-    : courses;
+  useEffect(() => {
+    let active = true;
+
+    setCourses([]);
+
+    if (!currentUser) {
+      return;
+    }
+
+    const load = async () => {
+      try {
+        const serverCourses = await client.findMyCourses();
+
+        if (active) {
+          setCourses(serverCourses);
+          setErrorMessage("");
+        }
+      } catch {
+        if (active) {
+          setCourses([]);
+          setErrorMessage("Unable to load courses. Please try again.");
+        }
+      }
+    };
+
+    void load();
+
+    return () => {
+      active = false;
+    };
+  }, [currentUser, setCourses]);
+
+  const reloadCourses = async () => {
+    try {
+      const serverCourses = await client.findMyCourses();
+      setCourses(serverCourses);
+    } catch {
+      setErrorMessage(
+        "Changes were saved, but the course list could not be refreshed.",
+      );
+    }
+  };
+
+  const onAddCourse = async () => {
+    try {
+      setErrorMessage("");
+
+      const newCourse = await client.createCourse(course);
+      addCourse(newCourse);
+
+      await reloadCourses();
+    } catch {
+      setErrorMessage("Unable to create course. Please try again.");
+    }
+  };
+
+  const onDeleteCourse = async (courseId: string) => {
+    try {
+      setErrorMessage("");
+
+      await client.deleteCourse(courseId);
+      deleteCourse(courseId);
+
+      await reloadCourses();
+    } catch {
+      setErrorMessage("Unable to delete course. Please try again.");
+    }
+  };
+
+  const onUpdateCourse = async () => {
+    if (course._id === emptyCourse._id) {
+      setErrorMessage("Click Edit on a course before updating.");
+      return;
+    }
+
+    try {
+      setErrorMessage("");
+
+      const saved = await client.updateCourse(course);
+      updateCourse(saved);
+      setCourse(saved);
+
+      await reloadCourses();
+    } catch {
+      setErrorMessage("Unable to update course. Please try again.");
+    }
+  };
 
   return (
     <div id="wd-dashboard">
       <h1 id="wd-dashboard-title">Dashboard</h1>
+
       <hr />
+
+      {currentUser && errorMessage && (
+        <p
+          role="alert"
+          className="my-3 rounded bg-red-100 px-3 py-2 text-red-800"
+        >
+          {errorMessage}
+        </p>
+      )}
 
       <h5 className="flex flex-wrap items-center gap-2">
         New Course
+
         <button
           type="button"
           id="wd-add-new-course-click"
-          className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
-          onClick={() => addCourse(course)}
+          className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+          disabled={!currentUser}
+          onClick={onAddCourse}
         >
           Add
         </button>
@@ -41,8 +141,9 @@ export default function Dashboard() {
         <button
           type="button"
           id="wd-update-course-click"
-          className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
-          onClick={() => updateCourse(course)}
+          className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium disabled:opacity-50"
+          disabled={!currentUser}
+          onClick={onUpdateCourse}
         >
           Update
         </button>
@@ -60,7 +161,9 @@ export default function Dashboard() {
         className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
         rows={3}
         value={course.description}
-        onChange={(e) => setCourse({ ...course, description: e.target.value })}
+        onChange={(e) =>
+          setCourse({ ...course, description: e.target.value })
+        }
       />
 
       <label htmlFor="wd-course-own-number">Course Number</label>
@@ -78,7 +181,9 @@ export default function Dashboard() {
         id="wd-course-start-date"
         className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
         value={course.startDate}
-        onChange={(e) => setCourse({ ...course, startDate: e.target.value })}
+        onChange={(e) =>
+          setCourse({ ...course, startDate: e.target.value })
+        }
       />
 
       <label htmlFor="wd-course-number">Sample Course Number</label>
@@ -91,17 +196,24 @@ export default function Dashboard() {
       />
 
       <hr />
+
       <h2 id="wd-dashboard-published">
-        Published Courses ({visibleCourses.length})
+        Published Courses ({courses.length})
       </h2>
+
       <hr />
 
       <div
         id="wd-dashboard-courses"
         className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
       >
-        {visibleCourses.map((c) => (
-          <CourseCard key={c._id} course={c} onEdit={() => setCourse(c)} />
+        {courses.map((c) => (
+          <CourseCard
+            key={c._id}
+            course={c}
+            onEdit={() => setCourse({ ...c })}
+            onDelete={() => onDeleteCourse(c._id)}
+          />
         ))}
       </div>
     </div>

@@ -4,9 +4,16 @@ import { IoEllipsisVertical } from "react-icons/io5";
 import { useModulesStore } from "../../../store/modulesStore";
 import GreenCheckmark from "./GreenCheckmark";
 
-export default function ModuleControlButtons({ moduleId }: { moduleId: string }) {
+type ModuleControlButtonsProps = {
+  moduleId: string;
+  onRemoveModule: (moduleId: string) => Promise<void>;
+};
+
+export default function ModuleControlButtons({
+  moduleId,
+  onRemoveModule,
+}: ModuleControlButtonsProps) {
   const editModule = useModulesStore((state) => state.editModule);
-  const deleteModule = useModulesStore((state) => state.deleteModule);
 
   return (
     <div className="flex items-center gap-2">
@@ -25,7 +32,7 @@ export default function ModuleControlButtons({ moduleId }: { moduleId: string })
         title="Delete module"
         aria-label="Delete module"
         className="cursor-pointer border-0 bg-transparent p-0 text-red-600"
-        onClick={() => deleteModule(moduleId)}
+        onClick={() => onRemoveModule(moduleId)}
       >
         <FaTrash />
       </button>

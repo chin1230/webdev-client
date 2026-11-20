@@ -1,8 +1,17 @@
 import ModuleEditor from "./ModuleEditor";
 
-export default function ModulesControls() {
+type ModulesControlsProps = {
+  onCreateModule: (name: string) => Promise<void>;
+};
+
+export default function ModulesControls({
+  onCreateModule,
+}: ModulesControlsProps) {
   return (
-    <div id="wd-modules-controls" className="mb-3 flex flex-wrap items-center gap-2">
+    <div
+      id="wd-modules-controls"
+      className="mb-3 flex flex-wrap items-center gap-2"
+    >
       <button
         type="button"
         className="rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm"
@@ -25,7 +34,7 @@ export default function ModulesControls() {
         <option value="unpublish-all">Unpublish All</option>
       </select>
 
-      <ModuleEditor />
+      <ModuleEditor onCreateModule={onCreateModule} />
     </div>
   );
 }

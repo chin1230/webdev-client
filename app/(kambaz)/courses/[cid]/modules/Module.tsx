@@ -1,12 +1,41 @@
-import { useModulesStore, type CourseModule } from "../../../store/modulesStore";
+import { useState } from "react";
+import {
+  useModulesStore,
+  type CourseModule,
+} from "../../../store/modulesStore";
 import ModuleControlButtons from "./ModuleControlButtons";
 import Lesson from "./Lesson";
 
-export default function Module({ module }: { module: CourseModule }) {
+type ModuleProps = {
+  module: CourseModule;
+  onRemoveModule: (moduleId: string) => Promise<void>;
+  onUpdateModule: (module: CourseModule) => Promise<void>;
+};
+
+export default function Module({
+  module,
+  onRemoveModule,
+  onUpdateModule,
+}: ModuleProps) {
   const updateModule = useModulesStore((state) => state.updateModule);
+  const [saving, setSaving] = useState(false);
+
+  const saveModule = async () => {
+    if (saving) {
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      await onUpdateModule(module);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
-    <li className="wd-module mb-5 overflow-hidden border border-neutral-400 p-0 text-xl">
+    <li className="wd-module mb-5 overflow-hidden rounded-none border border-neutral-400 p-0 text-xl">
       <div className="wd-title flex items-center justify-between bg-neutral-200 p-3 ps-2">
         {module.editing ? (
           <input
@@ -14,10 +43,17 @@ export default function Module({ module }: { module: CourseModule }) {
             aria-label="Module name"
             className="w-1/2 rounded border border-neutral-300 px-2 py-1 text-base"
             value={module.name}
-            onChange={(e) => updateModule({ ...module, name: e.target.value })}
+            disabled={saving}
+            onChange={(e) =>
+              updateModule({
+                ...module,
+                name: e.target.value,
+              })
+            }
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                updateModule({ ...module, editing: false });
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                void saveModule();
               }
             }}
           />
@@ -25,12 +61,18 @@ export default function Module({ module }: { module: CourseModule }) {
           <span>{module.name}</span>
         )}
 
-        <ModuleControlButtons moduleId={module._id} />
+        <ModuleControlButtons
+          moduleId={module._id}
+          onRemoveModule={onRemoveModule}
+        />
       </div>
 
       <ul className="wd-lessons m-0 list-none p-0">
         {module.lessons?.map((lesson) => (
-          <Lesson key={lesson._id} title={lesson.name} />
+          <Lesson
+            key={lesson._id}
+            title={lesson.name}
+          />
         ))}
       </ul>
     </li>
