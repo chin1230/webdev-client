@@ -4,6 +4,7 @@ export default function Labs() {
   return (
     <div id="wd-labs">
       <h1>Labs</h1>
+
       <ul>
         <li>
           <Link href="/">Kambaz</Link>
@@ -22,6 +23,9 @@ export default function Labs() {
         </li>
         <li>
           <Link href="/labs/lab5">Lab 5</Link>
+        </li>
+        <li>
+          <Link href="/labs/lab6">Lab 6: MongoDB</Link>
         </li>
       </ul>
     </div>

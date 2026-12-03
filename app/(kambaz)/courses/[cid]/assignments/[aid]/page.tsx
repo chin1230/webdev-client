@@ -1,14 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAccountContext } from "../../../../account/AccountContext";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   emptyAssignment,
-  useAssignmentsStore,
   type Assignment,
 } from "../../../../store/assignmentsStore";
+
+import * as client from "../../../client";
 
 const selectFields = [
   {
@@ -77,37 +78,46 @@ function AssignmentEditor({ cid, aid }: { cid: string; aid: string }) {
   const isNew = aid === "new";
   const listUrl = `/courses/${cid}/assignments`;
 
-  const original = useAssignmentsStore((state) =>
-    state.assignments.find(
-      (assignment) => assignment._id === aid && assignment.course === cid,
-    ),
+  const [draft, setDraft] = useState<Assignment | null>(
+    isNew ? { ...emptyAssignment, course: cid, entryOptions: [] } : null,
   );
-  const addAssignment = useAssignmentsStore((state) => state.addAssignment);
-  const updateAssignment = useAssignmentsStore((state) => state.updateAssignment);
+  const [loading, setLoading] = useState(!isNew);
+  const [saving, setSaving] = useState(false);
+  const [pointsInput, setPointsInput] = useState(String(emptyAssignment.points));
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const [draft, setDraft] = useState<Assignment | null>(() => {
-    if (isNew) {
-      return { ...emptyAssignment, course: cid, entryOptions: [] };
+  useEffect(() => {
+    if (isNew) return;
+    let active = true;
+    async function loadAssignment() {
+      try {
+        const rows = await client.findAssignmentsForCourse(cid);
+        if (!active) return;
+
+        const existing = rows.find((row) => row._id === aid);
+        if (existing) {
+          setDraft({ ...emptyAssignment, ...existing });
+          setPointsInput(String(existing.points ?? emptyAssignment.points));
+        }
+      } catch {
+        if (active) setErrorMessage("Unable to load assignment.");
+      } finally {
+        if (active) setLoading(false);
+      }
     }
 
-    return original
-      ? {
-          ...emptyAssignment,
-          ...original,
-          entryOptions: [...(original.entryOptions ?? [])],
-        }
-      : null;
-  });
-
-  const [pointsInput, setPointsInput] = useState(() => String(draft?.points ?? 100));
-  const [errorMessage, setErrorMessage] = useState("");
+    void loadAssignment();
+    return () => {
+      active = false;
+    };
+  }, [cid, aid, isNew]);
 
   function changeDraft<K extends keyof Assignment>(key: K, value: Assignment[K]) {
     setDraft((current) => (current ? { ...current, [key]: value } : current));
   }
 
-  const save = () => {
-    if (!draft) {
+  const save = async () => {
+    if (!draft || saving) {
       return;
     }
 
@@ -130,28 +140,32 @@ function AssignmentEditor({ cid, aid }: { cid: string; aid: string }) {
       points,
     };
 
-    if (isNew) {
-      addAssignment(assignmentToSave);
-    } else {
-      updateAssignment(assignmentToSave);
+    setSaving(true);
+    try {
+      if (isNew) {
+        await client.createAssignment(cid, assignmentToSave);
+      } else {
+        await client.updateAssignment(assignmentToSave);
+      }
+      router.push(listUrl);
+    } catch {
+      setErrorMessage("Unable to save assignment.");
+      setSaving(false);
     }
-
-    router.push(listUrl);
   };
 
-  if (!editable) {
-    if (!original) return <p>Assignment unavailable.</p>;
+  if (loading) return <p>Loading assignment...</p>;
+  if (!editable && draft && !isNew) {
     return (
       <section>
-        <h2>{original.title}</h2>
-        <p>{original.description}</p>
-        <p>
-          Points: {original.points} · Due: {original.due || "Not set"}
-        </p>
+        <h2>{draft.title}</h2>
+        <p>{draft.description}</p>
+        <p>Points: {draft.points} · Due: {draft.due || "Not set"}</p>
         <Link href={listUrl}>Back to Assignments</Link>
       </section>
     );
   }
+  if (!editable && isNew) return <p>Assignment unavailable.</p>;
   if (!draft) {
     return (
       <div id="wd-assignments-editor">
@@ -174,7 +188,7 @@ function AssignmentEditor({ cid, aid }: { cid: string; aid: string }) {
         </p>
       )}
 
-      <fieldset className="min-w-0 border-0 p-0">
+      <fieldset disabled={saving} className="min-w-0 border-0 p-0">
         <div className="mb-4">
           <label htmlFor="wd-name" className="mb-2 block font-semibold">
             Assignment Name

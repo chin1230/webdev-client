@@ -1,4 +1,8 @@
 import axios from "axios";
+import type { User } from "../account/AccountContext";
+import { enrollIntoCourse, unenrollFromCourse } from "../enrollments/client";
+export { enrollIntoCourse, unenrollFromCourse };
+import type { Assignment } from "../store/assignmentsStore";
 import type { Course } from "../store/coursesStore";
 import type { CourseModule } from "../store/modulesStore";
 
@@ -9,10 +13,16 @@ const axiosWithCredentials = axios.create({
 const HTTP_SERVER = process.env.NEXT_PUBLIC_HTTP_SERVER;
 const COURSES_API = `${HTTP_SERVER}/api/courses`;
 const USERS_API = `${HTTP_SERVER}/api/users`;
+const ASSIGNMENTS_API = `${HTTP_SERVER}/api/assignments`;
 const MODULES_API = `${HTTP_SERVER}/api/modules`;
 
 export const fetchAllCourses = async () => {
   const { data } = await axios.get<Course[]>(COURSES_API);
+  return data;
+};
+
+export const findCourseById = async (courseId: string) => {
+  const { data } = await axios.get<Course | null>(`${COURSES_API}/${courseId}`);
   return data;
 };
 
@@ -21,11 +31,13 @@ export const findMyCourses = async () => {
   return data;
 };
 
-export const createCourse = async (course: Course) => {
-  const { data } = await axiosWithCredentials.post<Course>(
-    `${USERS_API}/current/courses`,
-    course,
-  );
+export const findUsersForCourse = async (courseId: string) => {
+  const response = await axios.get<User[]>(`${COURSES_API}/${courseId}/users`);
+  return response.data;
+};
+
+export const createCourse = async (course: unknown) => {
+  const { data } = await axiosWithCredentials.post<Course>(COURSES_API, course);
   return data;
 };
 
@@ -35,7 +47,7 @@ export const deleteCourse = async (courseId: string) => {
 };
 
 export const updateCourse = async (course: Course) => {
-  const { data } = await axiosWithCredentials.put<Course>(
+  const { data } = await axios.put<{ matchedCount: number }>(
     `${COURSES_API}/${course._id}`,
     course,
   );
@@ -43,10 +55,40 @@ export const updateCourse = async (course: Course) => {
 };
 
 export const findModulesForCourse = async (courseId: string) => {
-  const { data } = await axiosWithCredentials.get<CourseModule[]>(
+  const { data } = await axios.get<CourseModule[]>(
     `${COURSES_API}/${courseId}/modules`,
   );
   return data;
+};
+
+export const findAssignmentsForCourse = async (courseId: string) => {
+  const { data } = await axiosWithCredentials.get<Assignment[]>(
+    `${COURSES_API}/${courseId}/assignments`,
+  );
+  return data;
+};
+
+export const createAssignment = async (
+  courseId: string,
+  assignment: Assignment,
+) => {
+  const { data } = await axiosWithCredentials.post<Assignment>(
+    `${COURSES_API}/${courseId}/assignments`,
+    assignment,
+  );
+  return data;
+};
+
+export const updateAssignment = async (assignment: Assignment) => {
+  const { data } = await axiosWithCredentials.put<Assignment>(
+    `${ASSIGNMENTS_API}/${assignment._id}`,
+    assignment,
+  );
+  return data;
+};
+
+export const deleteAssignment = async (id: string) => {
+  await axiosWithCredentials.delete(`${ASSIGNMENTS_API}/${id}`);
 };
 
 export type QuizDates = {
@@ -154,7 +196,7 @@ export const createModuleForCourse = async (
   courseId: string,
   module: { name: string; description?: string },
 ) => {
-  const { data } = await axiosWithCredentials.post<CourseModule>(
+  const { data } = await axios.post<CourseModule>(
     `${COURSES_API}/${courseId}/modules`,
     module,
   );
@@ -162,12 +204,12 @@ export const createModuleForCourse = async (
 };
 
 export const deleteModule = async (moduleId: string) => {
-  const response = await axiosWithCredentials.delete(`${MODULES_API}/${moduleId}`);
+  const response = await axios.delete(`${MODULES_API}/${moduleId}`);
   return response.data;
 };
 
 export const updateModule = async (module: CourseModule) => {
-  const { data } = await axiosWithCredentials.put<CourseModule>(
+  const { data } = await axios.put<{ matchedCount: number }>(
     `${MODULES_API}/${module._id}`,
     {
       name: module.name,
@@ -381,9 +423,8 @@ export async function updateQuestion(
 }
 
 export async function changeEnrollment(courseId: string, enroll: boolean) {
-  const url = `${USERS_API}/current/courses/${courseId}`;
-  if (enroll) await axiosWithCredentials.post(url);
-  else await axiosWithCredentials.delete(url);
+  if (enroll) await enrollIntoCourse("current", courseId);
+  else await unenrollFromCourse("current", courseId);
 }
 
 export const deleteQuizForCourse = async (courseId: string, quizId: string) => {

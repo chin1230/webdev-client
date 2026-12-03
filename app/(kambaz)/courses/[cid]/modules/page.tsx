@@ -73,12 +73,12 @@ export default function Modules() {
     try {
       setErrorMessage("");
 
-      const saved = await client.updateModule(module);
-
-      updateModule({
-        ...saved,
-        editing: false,
-      });
+      const status = await client.updateModule(module);
+      if (status.matchedCount === 0) {
+        setErrorMessage("Module not found. Refresh the page.");
+        return;
+      }
+      updateModule({ ...module, editing: false });
     } catch {
       setErrorMessage("Unable to update module. Please try again.");
     }

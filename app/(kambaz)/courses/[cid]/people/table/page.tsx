@@ -1,31 +1,34 @@
-import * as db from "../../../../database";
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import type { User } from "../../../../account/AccountContext";
+import * as client from "../../../client";
 import PeopleTable from "../Table";
 
-export default async function CoursePeoplePage({
-  params,
-}: {
-  params: Promise<{ cid: string }>;
-}) {
-  const { cid } = await params;
+export default function PeopleTablePage() {
+  const { cid } = useParams<{ cid: string }>();
+  return <CoursePeople key={cid} cid={cid} />;
+}
 
-  const enrolled = db.users.filter((user) =>
-    db.enrollments.some(
-      (enrollment) =>
-        enrollment.user === user._id && enrollment.course === cid
-    )
-  );
+function CoursePeople({ cid }: { cid: string }) {
+  const [users, setUsers] = useState<User[]>([]);
+  const [error, setError] = useState("");
 
-  const rows = enrolled.map((user) => ({
-    _id: user._id,
-    username: user.username,
-    firstName: user.firstName,
-    lastName: user.lastName,
-    loginId: user.loginId,
-    section: user.section,
-    role: user.role,
-    lastActivity: user.lastActivity,
-    totalActivity: user.totalActivity,
-  }));
+  const fetchUsers = useCallback(async () => {
+    try {
+      const enrolled = await client.findUsersForCourse(cid);
+      setUsers(enrolled);
+      setError("");
+    } catch {
+      setError("Unable to load people.");
+    }
+  }, [cid]);
 
-  return <PeopleTable users={rows} />;
+  useEffect(() => {
+    void fetchUsers();
+  }, [fetchUsers]);
+
+  if (error) return <p role="alert">{error}</p>;
+  return <PeopleTable users={users} fetchUsers={() => void fetchUsers()} />;
 }

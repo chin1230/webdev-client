@@ -1,9 +1,14 @@
 import Link from "next/link";
 import Image from "next/image";
+import { useState } from "react";
+import { useAccountContext } from "../account/AccountContext";
+import * as coursesClient from "../courses/client";
 import type { Course } from "../store/coursesStore";
 
 type CourseCardProps = {
   course: Course;
+  enrolledIds: string[];
+  onChange: () => Promise<void>;
   editable?: boolean;
   onEdit: () => void;
   onDelete: () => void;
@@ -11,11 +16,35 @@ type CourseCardProps = {
 
 export default function CourseCard({
   course,
+  enrolledIds,
+  onChange,
   editable = true,
   onEdit,
   onDelete,
 }: CourseCardProps) {
   const { _id, name, description, image } = course;
+  const { currentUser } = useAccountContext();
+  const enrolled = enrolledIds.includes(_id);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function toggleEnrollment() {
+    if (!currentUser || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (enrolled) {
+        await coursesClient.unenrollFromCourse(currentUser._id, _id);
+      } else {
+        await coursesClient.enrollIntoCourse(currentUser._id, _id);
+      }
+      await onChange();
+    } catch {
+      setError("Unable to update enrollment.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <div className="wd-dashboard-course w-[300px] max-w-full overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
@@ -45,6 +74,21 @@ export default function CourseCard({
           </span>
         </div>
       </Link>
+
+      {currentUser && (
+        <div className="px-4 pb-4">
+          <button
+            type="button"
+            id="wd-enrollment-click"
+            className={`rounded px-3 py-1.5 font-medium text-white ${enrolled ? "bg-red-600" : "bg-green-600"}`}
+            disabled={busy}
+            onClick={toggleEnrollment}
+          >
+            {enrolled ? "Unenroll" : "Enroll"}
+          </button>
+          {error && <p role="alert">{error}</p>}
+        </div>
+      )}
 
       {editable && (
         <div className="flex gap-2 px-4 pb-4">

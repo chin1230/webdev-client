@@ -14,7 +14,8 @@ const LINKS = [
     href: "/labs/lab1",
     id: "wd-lab1-link",
     label: "Lab 1",
-    match: (p: string) => p.endsWith("/lab1") || p.includes("/lab1/"),
+    match: (p: string) =>
+      p.endsWith("/lab1") || p.includes("/lab1/"),
   },
   {
     href: "/labs/lab2",
@@ -41,12 +42,18 @@ const LINKS = [
     match: () => false,
   },
   {
+    href: "/labs/lab6",
+    id: "wd-lab6-link",
+    label: "Lab 6",
+    match: (p: string) =>
+      p === "/labs/lab6" || p.startsWith("/labs/lab6/"),
+  },
+  {
     href: "/",
     id: "wd-kambaz-link",
     label: "Kambaz",
     match: () => false,
   },
-
   {
     href: "https://kambaz.dev/book/ch3",
     id: "wd-book-ch3-link",
@@ -81,7 +88,7 @@ export function TOC() {
 
       <div className="my-2 flex flex-col gap-2">
         <a
-          href="https://github.com/chin1230/webdev-server/tree/a5"
+          href="https://github.com/chin1230/webdev-server/tree/a6"
           target="_blank"
           rel="noreferrer"
           className="text-blue-600 underline"

@@ -7,14 +7,20 @@ import { emptyCourse, useCoursesStore, type Course } from "../store/coursesStore
 import EnrollmentPicker from "./EnrollmentPicker";
 import CourseCard from "./CourseCard";
 
+async function loadCourseLists(signedIn: boolean) {
+  const [catalog, enrolled] = await Promise.all([
+    client.fetchAllCourses(),
+    signedIn ? client.findMyCourses() : Promise.resolve([] as Course[]),
+  ]);
+  return { catalog, enrolled };
+}
+
 export default function Dashboard() {
   const courses = useCoursesStore((state) => state.courses);
   const setCourses = useCoursesStore((state) => state.setCourses);
-  const addCourse = useCoursesStore((state) => state.addCourse);
-  const updateCourse = useCoursesStore((state) => state.updateCourse);
-  const deleteCourse = useCoursesStore((state) => state.deleteCourse);
 
   const [course, setCourse] = useState<Course>(emptyCourse);
+  const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
   const [errorMessage, setErrorMessage] = useState("");
 
   const { currentUser } = useAccountContext();
@@ -23,17 +29,15 @@ export default function Dashboard() {
     let active = true;
 
     setCourses([]);
-
-    if (!currentUser) {
-      return;
-    }
+    setEnrolledIds([]);
 
     const load = async () => {
       try {
-        const serverCourses = await client.findMyCourses();
+        const { catalog, enrolled } = await loadCourseLists(Boolean(currentUser));
 
         if (active) {
-          setCourses(serverCourses);
+          setCourses(catalog);
+          setEnrolledIds(enrolled.map((item) => item._id));
           setErrorMessage("");
         }
       } catch {
@@ -53,8 +57,9 @@ export default function Dashboard() {
 
   const reloadCourses = async () => {
     try {
-      const serverCourses = await client.findMyCourses();
-      setCourses(serverCourses);
+      const { catalog, enrolled } = await loadCourseLists(Boolean(currentUser));
+      setCourses(catalog);
+      setEnrolledIds(enrolled.map((item) => item._id));
     } catch {
       setErrorMessage("Changes were saved, but the course list could not be refreshed.");
     }
@@ -64,9 +69,7 @@ export default function Dashboard() {
     try {
       setErrorMessage("");
 
-      const newCourse = await client.createCourse(course);
-      addCourse(newCourse);
-
+      await client.createCourse(course);
       await reloadCourses();
     } catch {
       setErrorMessage("Unable to create course. Please try again.");
@@ -78,9 +81,8 @@ export default function Dashboard() {
       setErrorMessage("");
 
       await client.deleteCourse(courseId);
-      deleteCourse(courseId);
-
       await reloadCourses();
+      if (course._id === courseId) setCourse(emptyCourse);
     } catch {
       setErrorMessage("Unable to delete course. Please try again.");
     }
@@ -95,10 +97,11 @@ export default function Dashboard() {
     try {
       setErrorMessage("");
 
-      const saved = await client.updateCourse(course);
-      updateCourse(saved);
-      setCourse(saved);
-
+      const status = await client.updateCourse(course);
+      if (status.matchedCount === 0) {
+        setErrorMessage("Course not found. Refresh the dashboard.");
+        return;
+      }
       await reloadCourses();
     } catch {
       setErrorMessage("Unable to update course. Please try again.");
@@ -189,7 +192,7 @@ export default function Dashboard() {
       {currentUser?.role === "STUDENT" && (
         <EnrollmentPicker
           key={currentUser._id}
-          enrolled={courses}
+          enrolled={courses.filter((item) => enrolledIds.includes(item._id))}
           onChange={reloadCourses}
         />
       )}
@@ -206,8 +209,14 @@ export default function Dashboard() {
           <CourseCard
             key={c._id}
             course={c}
+            enrolledIds={enrolledIds}
+            onChange={reloadCourses}
             editable={currentUser?.role === "FACULTY"}
-            onEdit={() => setCourse({ ...c })}
+            onEdit={() => setCourse({
+              ...c,
+              startDate: c.startDate?.slice(0, 10) ?? "",
+              endDate: c.endDate?.slice(0, 10) ?? "",
+            })}
             onDelete={() => onDeleteCourse(c._id)}
           />
         ))}

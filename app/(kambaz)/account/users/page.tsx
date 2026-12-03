@@ -34,7 +34,10 @@ export default function UsersPage() {
         firstName: "New",
         lastName: `User ${users.length + 1}`,
         username: `newuser${Date.now()}`,
-        password: crypto.randomUUID(),
+        password:
+          process.env.NODE_ENV === "development"
+            ? "password123"
+            : crypto.randomUUID(),
         section: "S101",
         role: "STUDENT",
       });
