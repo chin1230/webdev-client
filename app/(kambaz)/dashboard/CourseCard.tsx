@@ -4,12 +4,14 @@ import type { Course } from "../store/coursesStore";
 
 type CourseCardProps = {
   course: Course;
+  editable?: boolean;
   onEdit: () => void;
   onDelete: () => void;
 };
 
 export default function CourseCard({
   course,
+  editable = true,
   onEdit,
   onDelete,
 }: CourseCardProps) {
@@ -44,25 +46,27 @@ export default function CourseCard({
         </div>
       </Link>
 
-      <div className="flex gap-2 px-4 pb-4">
-        <button
-          type="button"
-          id="wd-edit-course-click"
-          onClick={onEdit}
-          className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
-        >
-          Edit
-        </button>
+      {editable && (
+        <div className="flex gap-2 px-4 pb-4">
+          <button
+            type="button"
+            id="wd-edit-course-click"
+            onClick={onEdit}
+            className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
+          >
+            Edit
+          </button>
 
-        <button
-          type="button"
-          id="wd-delete-course-click"
-          onClick={onDelete}
-          className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
-        >
-          Delete
-        </button>
-      </div>
+          <button
+            type="button"
+            id="wd-delete-course-click"
+            onClick={onDelete}
+            className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
+          >
+            Delete
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,19 +1,18 @@
 import { useState } from "react";
-import {
-  useModulesStore,
-  type CourseModule,
-} from "../../../store/modulesStore";
+import { useModulesStore, type CourseModule } from "../../../store/modulesStore";
 import ModuleControlButtons from "./ModuleControlButtons";
 import Lesson from "./Lesson";
 
 type ModuleProps = {
   module: CourseModule;
+  editable?: boolean;
   onRemoveModule: (moduleId: string) => Promise<void>;
   onUpdateModule: (module: CourseModule) => Promise<void>;
 };
 
 export default function Module({
   module,
+  editable = true,
   onRemoveModule,
   onUpdateModule,
 }: ModuleProps) {
@@ -37,7 +36,7 @@ export default function Module({
   return (
     <li className="wd-module mb-5 overflow-hidden rounded-none border border-neutral-400 p-0 text-xl">
       <div className="wd-title flex items-center justify-between bg-neutral-200 p-3 ps-2">
-        {module.editing ? (
+        {editable && module.editing ? (
           <input
             autoFocus
             aria-label="Module name"
@@ -61,18 +60,14 @@ export default function Module({
           <span>{module.name}</span>
         )}
 
-        <ModuleControlButtons
-          moduleId={module._id}
-          onRemoveModule={onRemoveModule}
-        />
+        {editable && (
+          <ModuleControlButtons moduleId={module._id} onRemoveModule={onRemoveModule} />
+        )}
       </div>
 
       <ul className="wd-lessons m-0 list-none p-0">
         {module.lessons?.map((lesson) => (
-          <Lesson
-            key={lesson._id}
-            title={lesson.name}
-          />
+          <Lesson key={lesson._id} title={lesson.name} />
         ))}
       </ul>
     </li>

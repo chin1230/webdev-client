@@ -7,10 +7,10 @@ import { useRouter } from "next/navigation";
 import { useAccountContext } from "../AccountContext";
 import * as client from "../client";
 
-const fieldClass =
-  "mb-2 w-full rounded border border-neutral-300 px-3 py-2";
+const fieldClass = "mb-2 w-full rounded border border-neutral-300 px-3 py-2";
 
 export default function Signup() {
+  const [role, setRole] = useState("STUDENT");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [verifyPassword, setVerifyPassword] = useState("");
@@ -20,8 +20,7 @@ export default function Signup() {
   const { setCurrentUser } = useAccountContext();
   const router = useRouter();
 
-  const passwordsMismatch =
-    verifyPassword !== "" && verifyPassword !== password;
+  const passwordsMismatch = verifyPassword !== "" && verifyPassword !== password;
 
   const signup = async () => {
     setErrorMessage("");
@@ -42,6 +41,7 @@ export default function Signup() {
     try {
       const current = await client.signup({
         username: name,
+        role,
         password,
       });
 
@@ -110,10 +110,20 @@ export default function Signup() {
         onChange={(e) => setVerifyPassword(e.target.value)}
       />
 
+      <label className="block">
+        Role
+        <select
+          value={role}
+          onChange={(e) => setRole(e.target.value)}
+          className={fieldClass}
+        >
+          <option value="STUDENT">Student</option>
+          <option value="FACULTY">Faculty</option>
+        </select>
+      </label>
+
       {passwordsMismatch && (
-        <p className="mb-2 text-sm text-red-600">
-          Passwords do not match.
-        </p>
+        <p className="mb-2 text-sm text-red-600">Passwords do not match.</p>
       )}
 
       <button

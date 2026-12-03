@@ -1,53 +1,31 @@
-import { FaUserCircle } from "react-icons/fa";
 import * as db from "../../../../database";
+import PeopleTable from "../Table";
 
-export default async function PeopleTable({
+export default async function CoursePeoplePage({
   params,
 }: {
   params: Promise<{ cid: string }>;
 }) {
   const { cid } = await params;
-  const { users, enrollments } = db;
 
-  const enrolled = users.filter((user) =>
-    enrollments.some(
+  const enrolled = db.users.filter((user) =>
+    db.enrollments.some(
       (enrollment) =>
         enrollment.user === user._id && enrollment.course === cid
     )
   );
 
-  return (
-    <div id="wd-people-table" className="overflow-x-auto">
-      <table className="w-full border-collapse text-left text-sm">
-        <thead>
-          <tr className="border-b border-neutral-300">
-            <th className="p-2">Name</th>
-            <th className="p-2">Login ID</th>
-            <th className="p-2">Section</th>
-            <th className="p-2">Role</th>
-            <th className="p-2">Last Activity</th>
-            <th className="p-2">Total Activity</th>
-          </tr>
-        </thead>
+  const rows = enrolled.map((user) => ({
+    _id: user._id,
+    username: user.username,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    loginId: user.loginId,
+    section: user.section,
+    role: user.role,
+    lastActivity: user.lastActivity,
+    totalActivity: user.totalActivity,
+  }));
 
-        <tbody>
-          {enrolled.map((user) => (
-            <tr key={user._id} className="odd:bg-neutral-50">
-              <td className="wd-full-name p-2 text-nowrap">
-                <FaUserCircle className="me-2 inline align-middle text-3xl text-neutral-500" />
-                <span className="wd-first-name">{user.firstName}</span>{" "}
-                <span className="wd-last-name">{user.lastName}</span>
-              </td>
-
-              <td className="wd-login-id p-2">{user.loginId}</td>
-              <td className="wd-section p-2">{user.section}</td>
-              <td className="wd-role p-2">{user.role}</td>
-              <td className="wd-last-activity p-2">{user.lastActivity}</td>
-              <td className="wd-total-activity p-2">{user.totalActivity}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+  return <PeopleTable users={rows} />;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAccountContext } from "../../../../account/AccountContext";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -67,23 +68,12 @@ export default function AssignmentEditorPage() {
     aid: string;
   }>();
 
-  return (
-    <AssignmentEditor
-      key={`${cid}/${aid}`}
-      cid={cid}
-      aid={aid}
-    />
-  );
+  return <AssignmentEditor key={`${cid}/${aid}`} cid={cid} aid={aid} />;
 }
 
-function AssignmentEditor({
-  cid,
-  aid,
-}: {
-  cid: string;
-  aid: string;
-}) {
+function AssignmentEditor({ cid, aid }: { cid: string; aid: string }) {
   const router = useRouter();
+  const editable = useAccountContext().currentUser?.role === "FACULTY";
   const isNew = aid === "new";
   const listUrl = `/courses/${cid}/assignments`;
 
@@ -92,12 +82,8 @@ function AssignmentEditor({
       (assignment) => assignment._id === aid && assignment.course === cid,
     ),
   );
-  const addAssignment = useAssignmentsStore(
-    (state) => state.addAssignment,
-  );
-  const updateAssignment = useAssignmentsStore(
-    (state) => state.updateAssignment,
-  );
+  const addAssignment = useAssignmentsStore((state) => state.addAssignment);
+  const updateAssignment = useAssignmentsStore((state) => state.updateAssignment);
 
   const [draft, setDraft] = useState<Assignment | null>(() => {
     if (isNew) {
@@ -113,18 +99,11 @@ function AssignmentEditor({
       : null;
   });
 
-  const [pointsInput, setPointsInput] = useState(
-    () => String(draft?.points ?? 100),
-  );
+  const [pointsInput, setPointsInput] = useState(() => String(draft?.points ?? 100));
   const [errorMessage, setErrorMessage] = useState("");
 
-  function changeDraft<K extends keyof Assignment>(
-    key: K,
-    value: Assignment[K],
-  ) {
-    setDraft((current) =>
-      current ? { ...current, [key]: value } : current,
-    );
+  function changeDraft<K extends keyof Assignment>(key: K, value: Assignment[K]) {
+    setDraft((current) => (current ? { ...current, [key]: value } : current));
   }
 
   const save = () => {
@@ -160,13 +139,23 @@ function AssignmentEditor({
     router.push(listUrl);
   };
 
+  if (!editable) {
+    if (!original) return <p>Assignment unavailable.</p>;
+    return (
+      <section>
+        <h2>{original.title}</h2>
+        <p>{original.description}</p>
+        <p>
+          Points: {original.points} · Due: {original.due || "Not set"}
+        </p>
+        <Link href={listUrl}>Back to Assignments</Link>
+      </section>
+    );
+  }
   if (!draft) {
     return (
       <div id="wd-assignments-editor">
-        <p
-          role="alert"
-          className="mb-3 rounded bg-red-100 px-3 py-2 text-red-800"
-        >
+        <p role="alert" className="mb-3 rounded bg-red-100 px-3 py-2 text-red-800">
           {errorMessage || "Assignment not found."}
         </p>
 
@@ -180,20 +169,14 @@ function AssignmentEditor({
   return (
     <div id="wd-assignments-editor">
       {errorMessage && (
-        <p
-          role="alert"
-          className="mb-3 rounded bg-red-100 px-3 py-2 text-red-800"
-        >
+        <p role="alert" className="mb-3 rounded bg-red-100 px-3 py-2 text-red-800">
           {errorMessage}
         </p>
       )}
 
       <fieldset className="min-w-0 border-0 p-0">
         <div className="mb-4">
-          <label
-            htmlFor="wd-name"
-            className="mb-2 block font-semibold"
-          >
+          <label htmlFor="wd-name" className="mb-2 block font-semibold">
             Assignment Name
           </label>
 
@@ -210,10 +193,7 @@ function AssignmentEditor({
         </div>
 
         <div className="mb-4">
-          <label
-            htmlFor="wd-description"
-            className="mb-2 block font-semibold"
-          >
+          <label htmlFor="wd-description" className="mb-2 block font-semibold">
             Description
           </label>
 
@@ -226,10 +206,7 @@ function AssignmentEditor({
         </div>
 
         <div className="mb-4">
-          <label
-            htmlFor="wd-points"
-            className="mb-2 block font-semibold"
-          >
+          <label htmlFor="wd-points" className="mb-2 block font-semibold">
             Points
           </label>
 
@@ -245,10 +222,7 @@ function AssignmentEditor({
 
         {selectFields.map((field) => (
           <div key={field.key} className="mb-4">
-            <label
-              htmlFor={field.id}
-              className="mb-2 block font-semibold"
-            >
+            <label htmlFor={field.id} className="mb-2 block font-semibold">
               {field.label}
             </label>
 
@@ -268,9 +242,7 @@ function AssignmentEditor({
         ))}
 
         <div className="mb-4">
-          <p className="mb-2 font-semibold">
-            Online Entry Options:
-          </p>
+          <p className="mb-2 font-semibold">Online Entry Options:</p>
 
           {entryOptions.map((option) => (
             <div key={option.id} className="mb-2 flex gap-2">
@@ -291,18 +263,13 @@ function AssignmentEditor({
                 }}
               />
 
-              <label htmlFor={option.id}>
-                {option.label}
-              </label>
+              <label htmlFor={option.id}>{option.label}</label>
             </div>
           ))}
         </div>
 
         <div className="mb-4">
-          <label
-            htmlFor="wd-assign-to"
-            className="mb-2 block font-semibold"
-          >
+          <label htmlFor="wd-assign-to" className="mb-2 block font-semibold">
             Assign To:
           </label>
 
@@ -321,10 +288,7 @@ function AssignmentEditor({
         <div className="mb-4 flex flex-wrap gap-4">
           {dateFields.map((field) => (
             <div key={field.key}>
-              <label
-                htmlFor={field.id}
-                className="mb-2 block font-semibold"
-              >
+              <label htmlFor={field.id} className="mb-2 block font-semibold">
                 {field.label}
               </label>
 
@@ -342,10 +306,7 @@ function AssignmentEditor({
         </div>
 
         <div className="mb-4">
-          <label
-            htmlFor="wd-ai-editor-notes"
-            className="mb-2 block font-semibold"
-          >
+          <label htmlFor="wd-ai-editor-notes" className="mb-2 block font-semibold">
             Sample notes
           </label>
 

@@ -3,16 +3,16 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import * as client from "../../client";
-import {
-  useModulesStore,
-  type CourseModule,
-} from "../../../store/modulesStore";
+import { useModulesStore, type CourseModule } from "../../../store/modulesStore";
+import { useAccountContext } from "../../../account/AccountContext";
 import ModulesControls from "./ModulesControls";
 import Module from "./Module";
 
 export default function Modules() {
   const { cid } = useParams<{ cid: string }>();
 
+  const { currentUser } = useAccountContext();
+  const editable = currentUser?.role === "FACULTY";
   const modules = useModulesStore((state) => state.modules);
   const setModules = useModulesStore((state) => state.setModules);
   const addModule = useModulesStore((state) => state.addModule);
@@ -86,15 +86,10 @@ export default function Modules() {
 
   return (
     <div>
-      <ModulesControls
-        onCreateModule={onCreateModuleForCourse}
-      />
+      {editable && <ModulesControls onCreateModule={onCreateModuleForCourse} />}
 
       {errorMessage && (
-        <p
-          role="alert"
-          className="mb-3 rounded bg-red-100 px-3 py-2 text-red-800"
-        >
+        <p role="alert" className="mb-3 rounded bg-red-100 px-3 py-2 text-red-800">
           {errorMessage}
         </p>
       )}
@@ -104,6 +99,7 @@ export default function Modules() {
           <Module
             key={module._id}
             module={module}
+            editable={editable}
             onRemoveModule={onRemoveModule}
             onUpdateModule={onUpdateModule}
           />

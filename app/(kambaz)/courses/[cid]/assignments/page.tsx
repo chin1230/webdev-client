@@ -3,22 +3,18 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FaPlus, FaSearch } from "react-icons/fa";
+import { useAccountContext } from "../../../account/AccountContext";
 import AssignmentItem from "./AssignmentItem";
 import { useAssignmentsStore } from "../../../store/assignmentsStore";
 
 export default function Assignments() {
   const { cid } = useParams<{ cid: string }>();
 
-  const assignments = useAssignmentsStore(
-    (state) => state.assignments,
-  );
-  const deleteAssignment = useAssignmentsStore(
-    (state) => state.deleteAssignment,
-  );
+  const editable = useAccountContext().currentUser?.role === "FACULTY";
+  const assignments = useAssignmentsStore((state) => state.assignments);
+  const deleteAssignment = useAssignmentsStore((state) => state.deleteAssignment);
 
-  const visibleAssignments = assignments.filter(
-    (assignment) => assignment.course === cid,
-  );
+  const visibleAssignments = assignments.filter((assignment) => assignment.course === cid);
 
   const onDeleteAssignment = (assignmentId: string) => {
     deleteAssignment(assignmentId);
@@ -37,23 +33,25 @@ export default function Assignments() {
           />
         </div>
 
-        <div className="flex gap-2">
-          <button
-            id="wd-add-assignment-group"
-            type="button"
-            className="inline-flex items-center gap-1 rounded border px-3 py-1.5 text-sm"
-          >
-            <FaPlus /> Group
-          </button>
+        {editable && (
+          <div className="flex gap-2">
+            <button
+              id="wd-add-assignment-group"
+              type="button"
+              className="inline-flex items-center gap-1 rounded border px-3 py-1.5 text-sm"
+            >
+              <FaPlus /> Group
+            </button>
 
-          <Link
-            id="wd-add-assignment"
-            href={`/courses/${cid}/assignments/new`}
-            className="inline-flex items-center gap-1 rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white no-underline"
-          >
-            <FaPlus /> Assignment
-          </Link>
-        </div>
+            <Link
+              id="wd-add-assignment"
+              href={`/courses/${cid}/assignments/new`}
+              className="inline-flex items-center gap-1 rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white no-underline"
+            >
+              <FaPlus /> Assignment
+            </Link>
+          </div>
+        )}
       </div>
 
       <h3
@@ -62,13 +60,15 @@ export default function Assignments() {
       >
         <span>ASSIGNMENTS 40% of Total</span>
 
-        <Link
-          href={`/courses/${cid}/assignments/new`}
-          aria-label="Add assignment"
-          className="rounded border bg-white px-2 py-0.5 text-sm"
-        >
-          <FaPlus />
-        </Link>
+        {editable && (
+          <Link
+            href={`/courses/${cid}/assignments/new`}
+            aria-label="Add assignment"
+            className="rounded border bg-white px-2 py-0.5 text-sm"
+          >
+            <FaPlus />
+          </Link>
+        )}
       </h3>
 
       <ul id="wd-assignment-list" className="m-0 list-none p-0">
@@ -79,7 +79,7 @@ export default function Assignments() {
             aid={assignment._id}
             title={assignment.title}
             details={`Multiple Modules | Not available until ${assignment.available || "—"} | Due ${assignment.due || "—"} | ${assignment.points} pts`}
-            onDelete={() => onDeleteAssignment(assignment._id)}
+            onDelete={editable ? () => onDeleteAssignment(assignment._id) : undefined}
           />
         ))}
       </ul>

@@ -6,7 +6,7 @@ type AssignmentItemProps = {
   aid: string;
   title: string;
   details: string;
-  onDelete: () => void;
+  onDelete?: () => void;
 };
 
 export default function AssignmentItem({
@@ -28,20 +28,20 @@ export default function AssignmentItem({
           {title}
         </Link>
 
-        <div className="mt-1 text-sm text-neutral-600">
-          {details}
-        </div>
+        <div className="mt-1 text-sm text-neutral-600">{details}</div>
       </div>
 
-      <button
-        type="button"
-        aria-label={`Delete ${title}`}
-        title="Delete assignment"
-        className="self-start rounded p-2 text-red-600"
-        onClick={() => onDelete()}
-      >
-        <FaTrash />
-      </button>
+      {onDelete && (
+        <button
+          type="button"
+          aria-label={`Delete ${title}`}
+          title="Delete assignment"
+          className="self-start rounded p-2 text-red-600"
+          onClick={() => onDelete()}
+        >
+          <FaTrash />
+        </button>
+      )}
     </li>
   );
 }

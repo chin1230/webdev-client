@@ -1,21 +1,49 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
 import { FaAlignJustify } from "react-icons/fa6";
 import CourseNavigation from "./Navigation";
 import Breadcrumb from "./Breadcrumb";
-import { useCoursesStore } from "../../store/coursesStore";
+import { useAccountContext } from "../../account/AccountContext";
+import { findMyCourses } from "../client";
+import type { Course } from "../../store/coursesStore";
 
 export default function CoursesLayout({ children }: { children: ReactNode }) {
   const { cid } = useParams();
   const courseId = typeof cid === "string" ? cid : "";
 
-  const courses = useCoursesStore((state) => state.courses);
-  const course = courses.find((c) => c._id === courseId);
+  const user = useAccountContext().currentUser;
+  if (!user) return <p>Please sign in to view this course.</p>;
+  return (
+    <EnrolledCourse key={user._id + "/" + courseId} courseId={courseId}>
+      {children}
+    </EnrolledCourse>
+  );
+}
 
+function EnrolledCourse({ courseId, children }: { courseId: string; children: ReactNode }) {
+  const [course, setCourse] = useState<Course | null>(null);
+  const [error, setError] = useState("");
   const [showCourseNav, setShowCourseNav] = useState(true);
-
+  useEffect(() => {
+    let active = true;
+    findMyCourses()
+      .then((rows) => {
+        if (!active) return;
+        const selected = rows.find((c) => c._id === courseId);
+        if (selected) setCourse(selected);
+        else setError("You are not enrolled in this course.");
+      })
+      .catch(() => {
+        if (active) setError("Unable to load this course.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [courseId]);
+  if (error) return <p role="alert">{error}</p>;
+  if (!course) return <p>Loading course...</p>;
   return (
     <div id="wd-courses">
       <h2 className="text-2xl font-semibold text-red-600">

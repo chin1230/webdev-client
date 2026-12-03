@@ -15,6 +15,10 @@ export default function AccountNavigation() {
         { href: "/account/signup", label: "Signup" },
       ];
 
+  if (currentUser?.role === "ADMIN") {
+    links.push({ href: "/account/users", label: "Users" });
+  }
+
   return (
     <div id="wd-account-navigation" className="flex flex-col">
       {links.map(({ href, label }) => (

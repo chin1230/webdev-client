@@ -10,8 +10,7 @@ type ProfileDraft = User & {
   dob?: string;
 };
 
-const fieldClass =
-  "mb-2 w-full rounded border border-neutral-300 px-3 py-2";
+const fieldClass = "mb-2 w-full rounded border border-neutral-300 px-3 py-2";
 
 export default function Profile() {
   const { currentUser, setCurrentUser } = useAccountContext();
@@ -36,9 +35,7 @@ export default function Profile() {
   }, [currentUser, router]);
 
   const editProfile = (updates: Partial<ProfileDraft>) => {
-    setProfile((previous) =>
-      previous ? { ...previous, ...updates } : previous,
-    );
+    setProfile((previous) => (previous ? { ...previous, ...updates } : previous));
 
     setErrorMessage("");
     setSuccessMessage("");
@@ -137,7 +134,7 @@ export default function Profile() {
         aria-label="Password"
         type="password"
         className={`wd-password ${fieldClass}`}
-        placeholder="password"
+        placeholder="New password (leave blank to keep current)"
         value={profile.password}
         disabled={saving}
         onChange={(e) => editProfile({ password: e.target.value })}
@@ -184,20 +181,9 @@ export default function Profile() {
         onChange={(e) => editProfile({ email: e.target.value })}
       />
 
-      <select
-        id="wd-role"
-        aria-label="Role"
-        className={`${fieldClass} bg-white`}
-        value={profile.role}
-        disabled={saving}
-        onChange={(e) => editProfile({ role: e.target.value })}
-      >
-        <option value="USER">User</option>
-        <option value="ADMIN">Admin</option>
-        <option value="FACULTY">Faculty</option>
-        <option value="STUDENT">Student</option>
-        <option value="TA">Teaching Assistant</option>
-      </select>
+      <p id="wd-role" className="mb-3">
+        Role: {profile.role}
+      </p>
 
       <button
         type="button"
