@@ -176,7 +176,7 @@ function QuestionEditor({
         )}
         {kind === "MULTIPLE_CHOICE" && (
           <>
-            <p>Choices 路 select the correct answer</p>
+            <p>Choices &middot; select the correct answer</p>
             {choices.map((row, i) => (
               <div key={row.id} className="flex items-center gap-2">
                 <input
@@ -320,7 +320,7 @@ export default function QuestionForm({ courseId, quizId, onPoints }: Props) {
           />
         ) : (
           <article key={q._id} className="mb-3 rounded border p-3">
-            <strong>{q.title}</strong> 路 {labels[q.type]} 路 {q.points} pts
+            <strong>{q.title}</strong> &middot; {labels[q.type]} &middot; {q.points} pts
             <RichText value={q.prompt} />
             <button
               type="button"
