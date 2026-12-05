@@ -26,6 +26,10 @@ export default function EnrollmentsPage() {
     );
   }
 
+  if (currentUser.role !== "STUDENT") {
+    return <Link href="/dashboard">View my dashboard</Link>;
+  }
+
   return (
     <Enrollments
       key={currentUser._id}

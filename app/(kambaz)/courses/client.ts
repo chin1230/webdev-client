@@ -47,7 +47,7 @@ export const deleteCourse = async (courseId: string) => {
 };
 
 export const updateCourse = async (course: Course) => {
-  const { data } = await axios.put<{ matchedCount: number }>(
+  const { data } = await axiosWithCredentials.put<{ matchedCount: number }>(
     `${COURSES_API}/${course._id}`,
     course,
   );

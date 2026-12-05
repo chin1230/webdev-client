@@ -75,7 +75,7 @@ export default function CourseCard({
         </div>
       </Link>
 
-      {currentUser && (
+      {currentUser?.role === "STUDENT" && (
         <div className="px-4 pb-4">
           <button
             type="button"

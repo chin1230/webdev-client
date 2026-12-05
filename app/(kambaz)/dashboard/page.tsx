@@ -3,24 +3,24 @@
 import { useEffect, useState } from "react";
 import { useAccountContext } from "../account/AccountContext";
 import * as client from "../courses/client";
-import { emptyCourse, useCoursesStore, type Course } from "../store/coursesStore";
+import { emptyCourse, type Course } from "../store/coursesStore";
 import EnrollmentPicker from "./EnrollmentPicker";
 import CourseCard from "./CourseCard";
 
-async function loadCourseLists(signedIn: boolean) {
-  const [catalog, enrolled] = await Promise.all([
-    client.fetchAllCourses(),
-    signedIn ? client.findMyCourses() : Promise.resolve([] as Course[]),
-  ]);
-  return { catalog, enrolled };
+async function loadDashboardCourses(signedIn: boolean) {
+  return signedIn ? client.findMyCourses() : client.fetchAllCourses();
 }
 
 export default function Dashboard() {
-  const courses = useCoursesStore((state) => state.courses);
-  const setCourses = useCoursesStore((state) => state.setCourses);
+  const { currentUser } = useAccountContext();
+  return <CourseDashboard key={JSON.stringify([currentUser?._id, currentUser?.role])} />;
+}
+
+function CourseDashboard() {
+  const [courses, setCourses] = useState<Course[]>([]);
 
   const [course, setCourse] = useState<Course>(emptyCourse);
-  const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
+
   const [errorMessage, setErrorMessage] = useState("");
 
   const { currentUser } = useAccountContext();
@@ -29,15 +29,14 @@ export default function Dashboard() {
     let active = true;
 
     setCourses([]);
-    setEnrolledIds([]);
+
 
     const load = async () => {
       try {
-        const { catalog, enrolled } = await loadCourseLists(Boolean(currentUser));
+        const visible = await loadDashboardCourses(Boolean(currentUser));
 
         if (active) {
-          setCourses(catalog);
-          setEnrolledIds(enrolled.map((item) => item._id));
+          setCourses(visible);
           setErrorMessage("");
         }
       } catch {
@@ -57,9 +56,8 @@ export default function Dashboard() {
 
   const reloadCourses = async () => {
     try {
-      const { catalog, enrolled } = await loadCourseLists(Boolean(currentUser));
-      setCourses(catalog);
-      setEnrolledIds(enrolled.map((item) => item._id));
+      const visible = await loadDashboardCourses(Boolean(currentUser));
+      setCourses(visible);
     } catch {
       setErrorMessage("Changes were saved, but the course list could not be refreshed.");
     }
@@ -107,6 +105,8 @@ export default function Dashboard() {
       setErrorMessage("Unable to update course. Please try again.");
     }
   };
+
+  const enrolledIds = currentUser?.role === "STUDENT" ? courses.map((item) => item._id) : [];
 
   return (
     <div id="wd-dashboard">
@@ -192,7 +192,7 @@ export default function Dashboard() {
       {currentUser?.role === "STUDENT" && (
         <EnrollmentPicker
           key={currentUser._id}
-          enrolled={courses.filter((item) => enrolledIds.includes(item._id))}
+          enrolled={courses}
           onChange={reloadCourses}
         />
       )}
