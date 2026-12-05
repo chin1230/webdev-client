@@ -75,7 +75,7 @@ export function TOC() {
 
   return (
     <div id="wd-toc">
-      <p>Bingqiao Qian</p>
+      <p>Bingqiao Qian Sec: 4550-01</p>
 
       <a
         id="wd-github"
